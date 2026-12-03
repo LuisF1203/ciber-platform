@@ -20,19 +20,39 @@ Descripción general del proyecto, expresado en 2 párrafos.
 
 ---
 
-## Flujo de Trabajo (Workflow - Draft Inicial)
+## Flujo de Trabajo (Workflow)
 
+Requisitos: Docker Desktop y Python 3.11.
 
+0. **Levantar las bases de datos y preparar Python:**
+   ```bash
+   docker compose up -d
+   python3 -m venv venv
+   source venv/bin/activate
+   pip install -r requirements.txt
+   ```
+   - *Detalles:* Cassandra tarda alrededor de 1 minuto en arrancar.
 
 1. **Inserción / Carga de Datos:**
-   <!-- Explicar qué scripts o comandos se corren para poblar las bases de datos (ej. python data/seeders/seed.py) -->
-   - *Comando / Script:* 
-   - *Detalles:* 
+   - *Comando / Script:* `cd data/seeders && python seed.py cassandra`
+   - *Detalles:* Crea el keyspace `ciber_platform` y las 8 tablas (`data/schema/cassandra_schema.cql`) y carga datos sintéticos generados con semilla fija (`generator.py`), por lo que siempre son los mismos. Se puede correr varias veces: vacía las tablas antes de cargar.
 
 2. **Ejecución del Servidor / Backend:**
-   <!-- Explicar cómo se levanta la API o los servicios de bases de datos -->
-   - *Comando:* 
-   - *Detalles:* 
+   - *Comando:* `cd server && uvicorn app:app --port 8001`
+   - *Detalles:* Levanta la API REST (Falcon) en `http://localhost:8001`.
+
+   **Endpoints de Cassandra** (caso demo: dispositivo `AA:BB:CC:00:11:22` / PC-104, usuario `jperez`, IP `192.168.1.45`, día `2026-11-01`):
+
+   | RF | Endpoint | Ejemplo |
+   | :--- | :--- | :--- |
+   | RF-C1 | `/api/cassandra/devices/<mac>/traffic?date&start&end` | `/api/cassandra/devices/AA:BB:CC:00:11:22/traffic?date=2026-11-01&start=10:00&end=10:10` |
+   | RF-C2 | `/api/cassandra/servers/<ip>/connections?date&start&end` | `/api/cassandra/servers/10.0.5.20/connections?date=2026-11-01&start=10:00&end=11:00` |
+   | RF-C3 | `/api/cassandra/devices/<mac>/destinations?timestamp&threshold` | `/api/cassandra/devices/AA:BB:CC:00:11:22/destinations?timestamp=2026-11-01T10:07` |
+   | RF-C4 | `/api/cassandra/users/<username>/logins?month` | `/api/cassandra/users/jperez/logins?month=2026-11` |
+   | RF-C5 | `/api/cassandra/ips/<ip>/failed-logins?date` | `/api/cassandra/ips/192.168.1.45/failed-logins?date=2026-11-01` |
+   | RF-C6 | `/api/cassandra/alerts?date` | `/api/cassandra/alerts?date=2026-11-01` |
+   | RF-C7 | `/api/cassandra/alerts/<severidad>?date` | `/api/cassandra/alerts/CRITICAL?date=2026-11-01` |
+   | RF-C8 | `/api/cassandra/devices/<mac>/alerts?month` | `/api/cassandra/devices/AA:BB:CC:00:11:22/alerts?month=2026-11` |
 
 3. **Ejecución de Consultas y Cliente:**
    <!-- Explicar cómo se van a correr las consultas (vía CLI, frontend, Postman, etc.) -->
@@ -109,7 +129,7 @@ iteso-bdnr-final-project-template/
 
 4. **Iniciar servidor**:
    ```bash
-   python server/app.py
+   cd server && uvicorn app:app --port 8001
    ```
 
 5. **Iniciar cliente**:

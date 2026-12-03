@@ -1,5 +1,12 @@
 # Dependencias del proyecto
-# cassandra-driver
+# Instalar con:  pip install -r requirements.txt
+
+falcon>=3.1             # API REST
+uvicorn>=0.30           # servidor para correr la API de Falcon
+cassandra-driver>=3.29  # driver oficial de Python para Cassandra (DataStax)
+Faker>=24.0             # generar datos falsos para el seeder
+
+# Pendientes (otras bases de datos):
 # pymongo
 # pydgraph
 # chromadb

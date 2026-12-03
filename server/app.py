@@ -1,6 +1,7 @@
 """Servidor de la API con Falcon.
 Uso (desde la carpeta server): uvicorn app:app --port 8001"""
 import json
+import os
 from datetime import date, datetime
 from uuid import UUID
 
@@ -68,6 +69,11 @@ app.resp_options.media_handlers[falcon.MEDIA_JSON] = manejador_json
 app.add_error_handler(Exception, manejar_error)
 
 app.add_route("/", InicioResource())
+
+# Cliente web (interfaz gráfica): http://localhost:8001/ui/
+# Falcon sirve los archivos de client/web; la ruta debe ser absoluta.
+CARPETA_UI = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "client", "web"))
+app.add_static_route("/ui", CARPETA_UI, fallback_filename="index.html")
 
 # Cassandra
 app.add_route("/api/cassandra/devices/{mac_address}/traffic", DeviceTrafficResource())

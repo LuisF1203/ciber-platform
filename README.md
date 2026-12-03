@@ -87,9 +87,9 @@ Requisitos: Docker Desktop y Python 3.11.
    *Prueba de los endpoints de Dgraph* (con los datos cargados y el servidor corriendo): `python tests/test_dgraph.py` → revisa los 8 requerimientos y los casos de error (26 pruebas).
 
 3. **Ejecución de Consultas y Cliente:**
-   <!-- Explicar cómo se van a correr las consultas (vía CLI, frontend, Postman, etc.) -->
-   - *Comando / Interfaz:* 
-   - *Detalles:* 
+   - *Comando / Interfaz:* con el servidor corriendo, abrir **http://localhost:8001/ui/** en el navegador. La interfaz la sirve el mismo servidor (no hay que instalar ni levantar nada más).
+   - *Detalles:* El menú lateral tiene las 24 consultas agrupadas por base de datos (más dos variantes de Dgraph: RF-D1 por IP y la búsqueda de servidores de RF-D5). Al elegir una, el formulario ya trae los valores del caso demo (PC-104 / `AA:BB:CC:00:11:22`, `jperez`, `2026-11-01`…); con **Ejecutar** se llama al endpoint y se muestra la URL, el código HTTP, el tiempo de respuesta y el resultado en tablas (pestaña *JSON* para la respuesta completa). Los filtros opcionales de Dgraph tienen la opción "sin filtro". La pantalla de inicio propone el flujo de investigación del caso demo: **Cassandra** RF-C3 (PC-104 contactó 30 destinos en 5 minutos) → **MongoDB** RF-M1 y RF-M3 (ficha y vulnerabilidades) → **Dgraph** RF-D2, RF-D3 y RF-D4 (alcance, ruta de ataque y credenciales compartidas).
+   - *Versión de consola:* la rama `client/console` tiene el mismo cliente como menú de terminal (`python client/menu.py`).
 
 ---
 
@@ -113,7 +113,10 @@ iteso-bdnr-final-project-template/
 │       └── seed.py                   
 │
 ├── client/
-│   └── menu.py                         # UN SOLO CLIENTE (cli, página, app de escritorio, etc.)
+│   └── web/                            # Cliente con interfaz gráfica (http://localhost:8001/ui/)
+│       ├── index.html
+│       ├── app.js                      # Las 24 consultas y cómo se muestran
+│       └── styles.css
 │
 ├── server/
 │   ├── app.py                          # Punto de entrada

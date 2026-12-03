@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plataforma de Detección e Investigación de Amenazas</title>
+  <link rel="stylesheet" href="/ui/styles.css">
+</head>
+<body>
+  <!-- Encabezado: nombre de la app y estado del servidor -->
+  <header class="encabezado">
+    <div>
+      <h1>Plataforma de Detección e Investigación de Amenazas</h1>
+      <p class="subtitulo">Cassandra · MongoDB · Dgraph — 24 consultas</p>
+    </div>
+    <div id="estado" class="estado estado--revisando">Revisando servidor…</div>
+  </header>
+
+  <div class="contenido">
+    <!-- Menú lateral: una sección por base de datos (lo llena app.js) -->
+    <nav id="menu" class="menu" aria-label="Consultas"></nav>
+
+    <main class="panel">
+      <!-- Pantalla de inicio: el caso demo -->
+      <section id="inicio" class="inicio">
+        <h2>Caso demo: PC-104 comprometido</h2>
+        <p>
+          El 1 de noviembre de 2026 el equipo <strong>PC-104</strong>
+          (<code>AA:BB:CC:00:11:22</code>, usuario <code>jperez</code>) contactó 30 destinos distintos en 5 minutos.
+          Cada formulario ya trae los valores del caso: solo presiona <strong>Ejecutar</strong>.
+        </p>
+        <p class="inicio__ayuda">Flujo de investigación sugerido:</p>
+        <div id="flujo" class="flujo"></div>
+      </section>
+
+      <!-- Consulta seleccionada: formulario + resultado -->
+      <section id="consulta" class="consulta" hidden>
+        <div class="consulta__titulo">
+          <span id="consulta-id" class="etiqueta"></span>
+          <h2 id="consulta-nombre"></h2>
+        </div>
+        <p id="consulta-descripcion" class="consulta__descripcion"></p>
+
+        <form id="formulario" class="formulario" autocomplete="off">
+          <div id="campos" class="campos"></div>
+          <button type="submit" class="boton">Ejecutar</button>
+        </form>
+
+        <div id="resultado" class="resultado" hidden>
+          <div class="resultado__barra">
+            <code id="resultado-url" class="url"></code>
+            <span id="resultado-codigo" class="codigo"></span>
+            <span id="resultado-tiempo" class="tiempo"></span>
+          </div>
+          <div class="pestanas" role="tablist">
+            <button type="button" class="pestana pestana--activa" data-vista="tabla">Resultado</button>
+            <button type="button" class="pestana" data-vista="json">JSON</button>
+          </div>
+          <div id="vista-tabla" class="vista"></div>
+          <pre id="vista-json" class="vista vista--json" hidden></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/ui/app.js"></script>
+</body>
+</html>

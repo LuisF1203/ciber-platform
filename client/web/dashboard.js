@@ -7,13 +7,11 @@ const originField = filters.elements.mac;
 const depthField = filters.elements.hops;
 const destinationField = filters.elements.db;
 const svgNS = "http://www.w3.org/2000/svg";
-const origins = { cassandra: "Cassandra", mongo: "MongoDB", dgraph: "Dgraph" };
 const nodeTypes = { Device: "Equipo", Server: "Servidor", Database: "Base de datos" };
 const icons = {
   Device: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>',
   Server: '<rect x="3" y="3" width="18" height="8" rx="2"/><rect x="3" y="13" width="18" height="8" rx="2"/><path d="M7 7h1m-1 10h1m7-10h2m-2 10h2"/>',
   Database: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>',
-  File: '<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/>',
 };
 const labels = {
   PORT_SCAN: "Alerta de escaneo", BRUTE_FORCE: "Intentos de acceso fallidos",
@@ -24,14 +22,13 @@ let mapData;
 let mapRequest;
 let selectedNode;
 let inspectorRequest;
-let visibleView = "map";
 let inspectorView = "events";
 
 function icon(type) {
   const svg = document.createElementNS(svgNS, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
-  svg.innerHTML = icons[type] || icons.File;
+  svg.innerHTML = icons[type] || icons.Device;
   return svg;
 }
 
@@ -51,68 +48,6 @@ async function api(url, signal) {
   }
   return data;
 }
-
-function showView(view) {
-  visibleView = view;
-  const map = view === "map";
-  get("map-view").hidden = !map;
-  get("result-view").hidden = map;
-  get("show-map").setAttribute("aria-pressed", String(map));
-  get("show-results").setAttribute("aria-pressed", String(!map));
-  if (map && mapData) renderGraph();
-}
-
-function openQuery(index, values = {}, run = false) {
-  seleccionar(index);
-  const query = CONSULTAS[index];
-  get("consulta-id").textContent = `${query.id} · ${origins[query.bd]}`;
-  get("query-status").textContent = "";
-  get("result-actions").hidden = true;
-  for (const [field, value] of Object.entries(values)) {
-    if (get("formulario").elements[field]) get("formulario").elements[field].value = value;
-  }
-  showView("results");
-  if (run) runQuery();
-}
-
-const preferred = ["RF-C1", "RF-M1", "RF-C3", "RF-D2", "RF-C4", "RF-M3", "RF-D3", "RF-C8"];
-const catalog = CONSULTAS.map((query, index) => ({ ...query, index }));
-catalog.sort((a, b) => {
-  const rank = (id) => preferred.includes(id) ? preferred.indexOf(id) : preferred.length;
-  return rank(a.id) - rank(b.id) || a.nombre.localeCompare(b.nombre, "es");
-});
-const menu = get("menu");
-for (const query of catalog) {
-  const button = el("button", "menu__opcion");
-  button.type = "button";
-  button.dataset.indice = query.index;
-  button.append(icon("File"), el("span", "", query.id === "RF-D2" ? "Alcance en la red" : query.nombre));
-  button.addEventListener("click", () => {
-    if (query.id === "RF-D2") {
-      openQuery(query.index, { mac: originField.value, hops: depthField.value });
-      showView("map");
-      return;
-    }
-    openQuery(query.index, selectedNode?.mac_address ? { mac: selectedNode.mac_address } : {});
-  });
-  menu.append(button);
-}
-const emptyMenu = el("p", "empty-menu", "No hay consultas que coincidan.");
-emptyMenu.hidden = true;
-menu.append(emptyMenu);
-function normalize(text) {
-  return text.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
-}
-get("query-search").addEventListener("input", (event) => {
-  const search = normalize(event.target.value.trim());
-  let matches = 0;
-  for (const button of menu.querySelectorAll("button")) {
-    const query = CONSULTAS[button.dataset.indice];
-    button.hidden = !normalize(`${button.textContent} ${query.id}`).includes(search);
-    matches += Number(!button.hidden);
-  }
-  emptyMenu.hidden = matches > 0;
-});
 
 for (const name of BASES_DATOS) {
   const option = el("option", "", name);
@@ -155,6 +90,7 @@ async function loadMap() {
   const db = destinationField.value;
   const previousNode = selectedNode;
   const prefix = `/api/dgraph/devices/${encodeURIComponent(mac)}`;
+  for (const id of ["server-count", "database-count", "edge-count"]) get(id).textContent = "—";
   mapData = null;
   graph.replaceChildren();
   graph.style.removeProperty("width");
@@ -173,6 +109,9 @@ async function loadMap() {
     ]);
     if (request.signal.aborted) return;
     const topology = reach.data.graph;
+    get("server-count").textContent = reach.data.servers.length;
+    get("database-count").textContent = reach.data.databases.length;
+    get("edge-count").textContent = topology.edges.length;
     const routeIds = route.data.found && route.data.hops <= hops
       ? route.data.path.map((step) => topology.nodes.find((node) =>
         node.type === step.type && node.name === step.name
@@ -185,14 +124,13 @@ async function loadMap() {
     mapData = { topology, selectedRoute, alternativeRoute };
     const root = topology.nodes.find((node) => node.hops === 0);
     get("map-context").textContent = mac === MAC ? "Caso simulado · PC-104 · 1 nov 2026" : `Origen · ${root.name}`;
-    get("map-message").textContent = `${reach.data.servers.length} servidores · ${reach.data.databases.length} bases alcanzables`;
     get("route-summary").textContent = selectedRoute.length
       ? `${route.data.hops} saltos hasta ${db}` : `Sin ruta a ${db} dentro del límite`;
     const retainSelection = previousNode && topology.nodes.find((node) =>
       node.id === previousNode.id &&
       (get("all-nodes").checked || selectedRoute.includes(node.id) || alternativeRoute.includes(node.id)));
     selectNode(retainSelection || root);
-    if (visibleView === "map") renderGraph();
+    renderGraph();
   } catch (error) {
     if (request.signal.aborted) return;
     get("map-message").textContent = `No se pudo cargar el mapa. ${error.message}`;
@@ -207,6 +145,7 @@ function renderGraph() {
   const root = topology.nodes.find((node) => node.hops === 0);
   const visible = new Set([root.id, ...selectedRoute, ...alternativeRoute]);
   const nodes = topology.nodes.filter((node) => all || visible.has(node.id));
+  get("map-message").textContent = `${nodes.length} de ${topology.nodes.length} nodos visibles`;
   const primary = new Map(selectedRoute.map((id, index) => [id, index]));
   primary.set(root.id, 0);
   const secondary = new Map(alternativeRoute.map((id, index) => [id, index]));
@@ -225,7 +164,8 @@ function renderGraph() {
     const col = column(node);
     const lane = primary.has(node.id) ? 0 : Math.max(lanes.get(col) || 1, 1);
     lanes.set(col, Math.max(lanes.get(col) || 0, lane + 1));
-    positions.set(node.id, { x: 63 + col * stride, y: top + lane * 126 });
+    const offset = nodeOffsets.get(node.id);
+    positions.set(node.id, { x: 63 + col * stride + (offset?.x || 0), y: top + lane * 126 + (offset?.y || 0) });
   }
   const height = Math.max(355, ...[...positions.values()].map(({ y }) => y + 84));
   graph.style.width = `${width}px`;
@@ -247,6 +187,7 @@ function renderGraph() {
     const highlight = routeEdges.has(key);
     if (!a || !b || edge.source === edge.target || (!all && !highlight && !alternateEdges.has(key))) continue;
     const length = Math.hypot(b.x - a.x, b.y - a.y);
+    if (length < 70) continue;
     const dx = (b.x - a.x) / length;
     const dy = (b.y - a.y) / length;
     const path = svgElement("path", {
@@ -268,8 +209,13 @@ function renderGraph() {
     button.setAttribute("aria-pressed", String(node.id === selectedNode?.id));
     const circle = el("span", "graph-node__circle");
     circle.append(icon(node.type));
-    button.append(circle, el("span", "", node.name));
-    button.addEventListener("click", () => selectNode(node));
+    button.append(circle, el("span", "graph-label", node.name), el("small", "graph-type", nodeTypes[node.type] || node.type));
+    button.addEventListener("click", () => {
+      selectNode(node);
+      if (document.fullscreenElement && matchMedia("(max-width: 850px)").matches) {
+        get("inspector").scrollIntoView({ block: "start" });
+      }
+    });
     graph.append(button);
   }
 }
@@ -302,6 +248,11 @@ function eventsList(events) {
     const row = el("li");
     row.append(el("time", "", formatear(event.event_timestamp).slice(11)), el("strong", "", event.label));
     if (event.description) row.append(el("p", "", event.description));
+    if (event.severity) {
+      row.dataset.severity = event.severity;
+      const severityNames = { CRITICAL: "Crítica", HIGH: "Alta", MEDIUM: "Media", LOW: "Baja" };
+      row.querySelector("time").append(el("span", "event-severity", severityNames[event.severity] || event.severity));
+    }
     list.append(row);
   }
   return list;
@@ -335,10 +286,9 @@ async function loadInspector() {
         fields({ ...metadata, Usuario: profile.owner_username, Sistema: system, Área: profile.department,
           Software: profile.software?.map((entry) => entry.name).join(", ") }),
       );
-      const button = el("button", "dash-control", "Ver ficha completa");
-      button.type = "button";
-      button.addEventListener("click", () => openQuery(CONSULTAS.findIndex((q) => q.id === "RF-M1"), { mac: node.mac_address }, true));
-      body.append(button);
+      const details = el("details", "node-profile");
+      details.append(el("summary", "", "Ver ficha completa"), renderValor(profile));
+      body.append(details);
       return;
     }
     const connectionEndpoint = node.ip_address
@@ -372,68 +322,107 @@ function setInspectorView(view) {
   loadInspector();
 }
 
-let currentRun = 0;
-async function runQuery() {
-  const run = ++currentRun;
-  const query = consultaActual;
-  const form = get("formulario");
-  if (!form.reportValidity()) return;
-  const mac = form.elements.mac?.value.trim();
-  const db = form.elements.db?.value;
-  const hops = form.elements.hops?.value;
-  get("query-status").textContent = "Consultando…";
-  get("result-actions").hidden = true;
-  get("resultado").hidden = true;
-  await consultar();
-  if (run !== currentRun || consultaActual !== query || get("resultado").hidden) return;
-  get("query-status").textContent = "";
-  if (get("resultado-codigo").textContent !== "HTTP 200") return;
-  if (query.id === "RF-C3") {
-    const result = ultimaRespuesta.data;
-    const summary = el("div", "scan-summary");
-    summary.append(
-      el("strong", "", `${result.distinct_destinations} destinos distintos`),
-      el("p", "", `Umbral ${result.threshold} · ${result.suspicious ? "Actividad sospechosa" : "Dentro del umbral"}`),
-    );
-    get("vista-tabla").prepend(summary);
-  }
-  if (mac) {
-    get("result-actions").hidden = false;
-    get("result-map").onclick = () => {
-      originField.value = mac;
-      if (db && BASES_DATOS.includes(db)) destinationField.value = db;
-      if (query.id === "RF-D2" && hops) depthField.value = hops;
-      showView("map");
-      loadMap();
-    };
-    get("result-profile").onclick = () => openQuery(CONSULTAS.findIndex((q) => q.id === "RF-M1"), { mac }, true);
-    get("result-profile").hidden = query.id === "RF-M1";
-  }
-}
-
-get("formulario").addEventListener("submit", (event) => {
-  event.preventDefault();
-  runQuery();
-});
 filters.addEventListener("submit", (event) => { event.preventDefault(); loadMap(); });
 get("all-nodes").addEventListener("change", () => {
   renderGraph();
   if (mapData && !graph.querySelector('[aria-pressed="true"]')) selectNode(mapData.topology.nodes.find((node) => node.hops === 0));
 });
-get("center-map").addEventListener("click", () => {
-  const viewport = get("graph-scroll");
-  const node = graph.querySelector('[aria-pressed="true"]');
-  viewport.scrollTo(
-    node ? node.offsetLeft - viewport.clientWidth / 2 : 0,
-    node ? node.offsetTop - viewport.clientHeight / 2 : 0,
-  );
+const viewport = get("graph-scroll");
+const nodeOffsets = new Map();
+let camera = { x: 0, y: 0 };
+let gesture = null;
+let zoom = 1;
+const minZoom = 0.4;
+const maxZoom = 3;
+
+function moveCamera(x, y) {
+  camera = { x, y };
+  graph.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
+}
+
+function zoomAt(value, clientX, clientY) {
+  if (gesture) return;
+  const next = Math.min(maxZoom, Math.max(minZoom, value));
+  const bounds = graph.getBoundingClientRect();
+  const frame = viewport.getBoundingClientRect();
+  const x = (clientX ?? frame.left + frame.width / 2) - bounds.left;
+  const y = (clientY ?? frame.top + frame.height / 2) - bounds.top;
+  const ratio = next / zoom;
+  zoom = next;
+  moveCamera(camera.x + x * (1 - ratio), camera.y + y * (1 - ratio));
+  get("zoom-reset").textContent = `${Math.round(zoom * 100)} %`;
+  get("zoom-out").disabled = zoom <= minZoom;
+  get("zoom-in").disabled = zoom >= maxZoom;
+}
+get("zoom-in").addEventListener("click", () => zoomAt(zoom * 1.25));
+get("zoom-out").addEventListener("click", () => zoomAt(zoom / 1.25));
+get("zoom-reset").addEventListener("click", () => zoomAt(1));
+viewport.addEventListener("wheel", (event) => {
+  event.preventDefault();
+  const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientHeight : 1;
+  zoomAt(zoom * Math.exp(-event.deltaY * unit * 0.002), event.clientX, event.clientY);
+}, { passive: false });
+
+viewport.addEventListener("pointerdown", (event) => {
+  if (!event.isPrimary || event.button !== 0) return;
+  const nodeId = event.target.closest(".graph-node")?.dataset.node;
+  const origin = nodeId ? nodeOffsets.get(nodeId) || { x: 0, y: 0 } : camera;
+  gesture = { id: event.pointerId, nodeId, origin, x: event.clientX, y: event.clientY, dragged: false };
 });
-get("show-map").addEventListener("click", () => showView("map"));
-get("show-results").addEventListener("click", () => showView("results"));
+viewport.addEventListener("pointermove", (event) => {
+  if (!gesture || event.pointerId !== gesture.id) return;
+  const dx = event.clientX - gesture.x;
+  const dy = event.clientY - gesture.y;
+  if (!gesture.dragged) {
+    if (Math.hypot(dx, dy) < 5) return;
+    gesture.dragged = true;
+    viewport.setPointerCapture(event.pointerId);
+    viewport.classList.add("is-dragging");
+  }
+  const divisor = gesture.nodeId ? zoom : 1;
+  const x = gesture.origin.x + dx / divisor;
+  const y = gesture.origin.y + dy / divisor;
+  if (gesture.nodeId) {
+    nodeOffsets.set(gesture.nodeId, { x, y });
+    renderGraph();
+  } else {
+    moveCamera(x, y);
+  }
+});
+function endGesture(event) {
+  if (gesture?.id !== event.pointerId) return;
+  gesture = null;
+  viewport.classList.remove("is-dragging");
+}
+window.addEventListener("pointerup", endGesture);
+window.addEventListener("pointercancel", endGesture);
+viewport.addEventListener("lostpointercapture", (event) => {
+  if (event.target === viewport) endGesture(event);
+});
+get("center-map").addEventListener("click", () => {
+  const node = graph.querySelector('[aria-pressed="true"] .graph-node__circle');
+  if (!node) return;
+  const target = node.getBoundingClientRect();
+  const frame = viewport.getBoundingClientRect();
+  moveCamera(camera.x + frame.left + frame.width / 2 - target.left - target.width / 2,
+    camera.y + frame.top + frame.height / 2 - target.top - target.height / 2);
+});
+const fullscreenButton = get("fullscreen-map");
+fullscreenButton.hidden = !document.fullscreenEnabled;
+fullscreenButton.addEventListener("click", async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await get("incident-workspace").requestFullscreen();
+  } catch {
+    get("map-message").textContent = "El navegador no pudo cambiar a pantalla completa.";
+  }
+});
+document.addEventListener("fullscreenchange", () => {
+  const active = document.fullscreenElement === get("incident-workspace");
+  fullscreenButton.textContent = active ? "Salir de pantalla completa" : "Pantalla completa";
+  fullscreenButton.setAttribute("aria-pressed", String(active));
+});
 get("show-profile").addEventListener("click", () => setInspectorView("profile"));
 get("show-events").addEventListener("click", () => setInspectorView("events"));
-new ResizeObserver(() => { if (visibleView === "map") renderGraph(); }).observe(get("graph-scroll"));
-
-openQuery(CONSULTAS.findIndex((q) => q.id === "RF-D2"));
-showView("map");
+new ResizeObserver(renderGraph).observe(get("graph-scroll"));
 loadMap();

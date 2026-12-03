@@ -15,23 +15,21 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.2 2.9 7.6 7.5 9.5 4.6-1.9 7.5-5.3 7.5-9.5V6z"/><path d="m8.5 12 2.3 2.3 4.7-5"/></svg>
       <h1>Investigación de incidentes</h1>
     </a>
-    <div class="dashboard-switch" aria-label="Vista">
-      <button type="button" id="show-results" aria-pressed="false">Resultados</button>
-      <button type="button" id="show-map" aria-pressed="true">Mapa del incidente</button>
-    </div>
-    <a class="classic-link" href="/ui/">Vista clásica ↗</a>
+    <a class="classic-link" href="/ui/">Explorar consultas</a>
   </header>
-  <div class="dashboard-layout">
-    <aside class="query-list">
-      <h2>Consultas</h2>
-      <input id="query-search" type="search" placeholder="Buscar entre 24 consultas" aria-label="Buscar consultas">
-      <nav id="menu" aria-label="Consultas"></nav>
-    </aside>
+  <section class="overview" aria-labelledby="overview-title">
+    <div><p class="case-marker">Investigación de red</p><h2 id="overview-title">Alcance del incidente</h2><p id="map-context">Caso simulado · PC-104 · 1 nov 2026</p></div>
+    <dl class="metrics"><div><dt>Servidores</dt><dd id="server-count">—</dd></div><div><dt>Bases alcanzables</dt><dd id="database-count">—</dd></div><div><dt>Relaciones</dt><dd id="edge-count">—</dd></div></dl>
+  </section>
+  <div class="dashboard-layout" id="incident-workspace">
     <main class="dashboard-main">
       <section id="map-view" class="map-view" aria-labelledby="map-heading">
         <div class="map-toolbar">
-          <div><h2 id="map-heading">Mapa del incidente</h2><p id="map-context">Caso simulado · PC-104 · 1 nov 2026</p></div>
-          <button type="button" class="dash-control" id="center-map">Centrar</button>
+          <div><h2 id="map-heading">Mapa del incidente</h2></div>
+          <div class="canvas-actions">
+            <button type="button" class="dash-control" id="center-map">Centrar nodo</button>
+            <button type="button" class="dash-control" id="fullscreen-map" aria-pressed="false">Pantalla completa</button>
+          </div>
         </div>
         <form id="map-filters" class="map-filters">
           <label>MAC de origen <input name="mac" value="AA:BB:CC:00:11:22" required></label>
@@ -50,41 +48,19 @@
           <div id="graph" class="graph" aria-label="Grafo de alcance de Dgraph"></div>
         </div>
         <footer class="map-legend">
+          <div class="zoom-tools" role="group" aria-label="Zoom del mapa">
+            <button type="button" id="zoom-out" aria-label="Alejar mapa">−</button>
+            <button type="button" id="zoom-reset" title="Restablecer zoom al 100 %" aria-label="Restablecer zoom al 100 %">100 %</button>
+            <button type="button" id="zoom-in" aria-label="Acercar mapa">+</button>
+          </div>
           <span><i></i> Ruta seleccionada</span>
           <span><i></i> Alcance potencial</span>
           <strong id="route-summary"></strong>
         </footer>
       </section>
-      <div id="result-view" hidden>
-        <div id="inicio" hidden></div>
-        <section id="consulta" class="consulta">
-          <div class="consulta__titulo">
-            <h2 id="consulta-nombre"></h2><span id="consulta-id" class="etiqueta"></span>
-          </div>
-          <p id="consulta-descripcion" class="consulta__descripcion"></p>
-          <form id="formulario" class="formulario" autocomplete="off">
-            <div id="campos" class="campos"></div><button type="submit" class="boton">Ejecutar</button>
-          </form>
-          <div id="query-status" role="status"></div>
-          <div id="result-actions" class="result-actions" hidden>
-            <button id="result-map" class="dash-control" type="button">Ver alcance en el mapa</button>
-            <button id="result-profile" class="dash-control" type="button">Abrir ficha del equipo</button>
-          </div>
-          <div id="resultado" class="resultado" hidden>
-            <div class="resultado__barra">
-              <code id="resultado-url" class="url"></code>
-              <span id="resultado-codigo" class="codigo"></span><span id="resultado-tiempo" class="tiempo"></span>
-            </div>
-            <div class="pestanas">
-              <button type="button" class="pestana pestana--activa" data-vista="tabla">Resultado</button>
-              <button type="button" class="pestana" data-vista="json">JSON</button>
-            </div>
-            <div id="vista-tabla" class="vista"></div><pre id="vista-json" class="vista vista--json" hidden></pre>
-          </div>
-        </section>
-      </div>
     </main>
     <aside id="inspector" class="inspector" aria-labelledby="node-name">
+      <p class="section-label">Detalle del nodo</p>
       <div class="inspector-heading">
         <div id="node-icon" class="node-icon" aria-hidden="true"></div>
         <div><h2 id="node-name">Equipo seleccionado</h2><p id="node-type"></p></div>

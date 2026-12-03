@@ -87,9 +87,30 @@ Requisitos: Docker Desktop y Python 3.11.
    *Prueba de los endpoints de Dgraph* (con los datos cargados y el servidor corriendo): `python tests/test_dgraph.py` → revisa los 8 requerimientos y los casos de error (26 pruebas).
 
 3. **Ejecución de Consultas y Cliente:**
-   <!-- Explicar cómo se van a correr las consultas (vía CLI, frontend, Postman, etc.) -->
-   - *Comando / Interfaz:* 
-   - *Detalles:* 
+   - *Comando / Interfaz:* `python client/menu.py` (desde la raíz, con el servidor corriendo). Menú de consola; solo usa la librería estándar de Python.
+   - *Detalles:* El menú principal tiene una opción por base de datos y cada una abre un submenú con sus 8 requerimientos (más dos variantes de Dgraph: RF-D1 por IP y la búsqueda de servidores de RF-D5). Cada consulta pide sus parámetros mostrando entre corchetes el valor del caso demo (PC-104 / `AA:BB:CC:00:11:22`, `jperez`, `2026-11-01`…): **Enter usa ese valor**. Después muestra la URL del endpoint que se llamó, el código HTTP y la respuesta en JSON. Los parámetros opcionales (filtros de Dgraph) se omiten con Enter. Si el servidor está en otro puerto: `API_URL=http://localhost:8011 python client/menu.py`.
+
+   ```text
+   ================================================================
+      PLATAFORMA DE DETECCIÓN E INVESTIGACIÓN DE AMENAZAS
+   ================================================================
+     1. Cassandra  — ¿qué pasó y cuándo?
+     2. MongoDB    — ¿qué sabemos de este equipo o usuario?
+     3. Dgraph     — ¿hasta dónde llegó el atacante?
+     0. Salir
+
+   Opción: 3
+   ...
+   RF-D3 — Ruta más corta hacia una base de datos
+     MAC del dispositivo [AA:BB:CC:00:11:22]:
+     Base de datos destino [metrics_db]:
+
+   GET http://localhost:8001/api/dgraph/devices/AA:BB:CC:00:11:22/path?db=metrics_db
+   [HTTP 200]
+   { ... }
+   ```
+
+   Flujo de investigación sugerido (caso demo): **Cassandra** RF-C3 (PC-104 contactó 30 destinos en 5 minutos) → **MongoDB** RF-M1 y RF-M3 (ficha y vulnerabilidades del equipo) → **Dgraph** RF-D2, RF-D3 y RF-D4 (alcance, ruta de ataque y credenciales compartidas).
 
 ---
 
@@ -113,7 +134,7 @@ iteso-bdnr-final-project-template/
 │       └── seed.py                   
 │
 ├── client/
-│   └── menu.py                         # UN SOLO CLIENTE (cli, página, app de escritorio, etc.)
+│   └── menu.py                         # Cliente de consola con las 24 consultas
 │
 ├── server/
 │   ├── app.py                          # Punto de entrada

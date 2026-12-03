@@ -19,6 +19,19 @@ from db.services.cassandra_service.resources import (
     UserLoginsResource,
 )
 from db.services.mongo_service import resources as mongo_resources
+from db.services.dgraph_service.resources import (
+    CompromisedCredentialsResource,
+    DatabaseExposureResource,
+    DeviceNeighborhoodResource,
+    DeviceReachResource,
+    DgraphHealthResource,
+    IpNeighborhoodResource,
+    ServerSearchResource,
+    ServerUsersResource,
+    SharedCredentialsResource,
+    ShortestPathResource,
+    SubnetDevicesResource,
+)
 
 
 def convertir_a_json(valor):
@@ -36,7 +49,7 @@ def a_json(datos):
 
 class InicioResource:
     async def on_get(self, req, resp):
-        resp.media = {"status": "ok", "servicios": ["/api/cassandra", "/api/mongo"]}
+        resp.media = {"status": "ok", "servicios": ["/api/cassandra", "/api/mongo", "/api/dgraph"]}
 
 
 async def manejar_error(req, resp, error, params):
@@ -68,3 +81,16 @@ app.add_route("/api/cassandra/devices/{mac_address}/alerts", DeviceAlertsResourc
 
 # MongoDB (las rutas están en mongo_service/resources.py)
 mongo_resources.add_routes(app)
+
+# Dgraph
+app.add_route("/api/dgraph/health", DgraphHealthResource())
+app.add_route("/api/dgraph/devices/{mac_address}/neighborhood", DeviceNeighborhoodResource())        # RF-D1
+app.add_route("/api/dgraph/ips/{ip_address}/neighborhood", IpNeighborhoodResource())                 # RF-D1 (por IP)
+app.add_route("/api/dgraph/devices/{mac_address}/reach", DeviceReachResource())                      # RF-D2
+app.add_route("/api/dgraph/devices/{mac_address}/path", ShortestPathResource())                      # RF-D3
+app.add_route("/api/dgraph/devices/{mac_address}/shared-credentials", SharedCredentialsResource())   # RF-D4
+app.add_route("/api/dgraph/servers", ServerSearchResource())                                         # RF-D5 (buscar)
+app.add_route("/api/dgraph/servers/{hostname}/users", ServerUsersResource())                         # RF-D5
+app.add_route("/api/dgraph/databases/exposure", DatabaseExposureResource())                          # RF-D6
+app.add_route("/api/dgraph/subnets/devices", SubnetDevicesResource())                                # RF-D7
+app.add_route("/api/dgraph/credentials/compromised", CompromisedCredentialsResource())               # RF-D8

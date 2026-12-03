@@ -34,9 +34,10 @@ Requisitos: Docker Desktop y Python 3.11.
    - *Detalles:* Cassandra tarda alrededor de 1 minuto en arrancar.
 
 1. **Inserción / Carga de Datos:**
-   - *Comando / Script:* `cd data/seeders && python seed.py` (todas las bases), o `python seed.py cassandra` / `python seed.py mongo`
+   - *Comando / Script:* `cd data/seeders && python seed.py` (todas las bases), o `python seed.py cassandra` / `python seed.py mongo` / `python seed.py dgraph`
    - *Detalles (Cassandra):* Crea el keyspace `ciber_platform` y las 8 tablas (`data/schema/cassandra_schema.cql`) y carga datos sintéticos generados con semilla fija (`generator.py`), por lo que siempre son los mismos. Se puede correr varias veces: vacía las tablas antes de cargar.
    - *Detalles (MongoDB):* Crea las colecciones `users`, `devices`, `vulnerabilities`, `malware` e `incidents` con validadores e índices, y carga datos sintéticos con semilla fija. También vacía las colecciones antes de cargar.
+   - *Detalles (Dgraph):* Borra todo (`drop_all`), aplica el esquema (`data/schema/dgraph_schema.dql`) y carga el grafo: usuarios, dispositivos y servidores de `generator.py` (los mismos que Cassandra), más subredes, bases de datos y credenciales. Las aristas `connects_to` y `communicates_with` se obtienen de la misma telemetría que carga Cassandra (una arista por cada conexión `ALLOW`). Se puede correr varias veces.
 
 2. **Ejecución del Servidor / Backend:**
    - *Comando:* `cd server && uvicorn app:app --port 8001`
@@ -68,6 +69,23 @@ Requisitos: Docker Desktop y Python 3.11.
    | RF-M7 | `/api/mongo/incidents/<incident_id>` | `/api/mongo/incidents/INC-482` |
    | RF-M8 | `/api/mongo/stats/incidents?year&month` | `/api/mongo/stats/incidents?year=2026&month=10` |
 
+   **Endpoints de Dgraph:**
+
+   | RF | Endpoint | Ejemplo |
+   | :--- | :--- | :--- |
+   | RF-D1 | `/api/dgraph/devices/<mac>/neighborhood` | `/api/dgraph/devices/AA:BB:CC:00:11:22/neighborhood` |
+   | RF-D1 (por IP) | `/api/dgraph/ips/<ip>/neighborhood` | `/api/dgraph/ips/192.168.1.45/neighborhood` |
+   | RF-D2 | `/api/dgraph/devices/<mac>/reach?hops` | `/api/dgraph/devices/AA:BB:CC:00:11:22/reach?hops=3` |
+   | RF-D3 | `/api/dgraph/devices/<mac>/path?db` | `/api/dgraph/devices/AA:BB:CC:00:11:22/path?db=payroll_db` |
+   | RF-D4 | `/api/dgraph/devices/<mac>/shared-credentials` | `/api/dgraph/devices/AA:BB:CC:00:11:22/shared-credentials` |
+   | RF-D5 (buscar servidor) | `/api/dgraph/servers?pattern` | `/api/dgraph/servers?pattern=srv-0` |
+   | RF-D5 | `/api/dgraph/servers/<hostname>/users?department&privilege_level` | `/api/dgraph/servers/srv-04/users?department=Finanzas` |
+   | RF-D6 | `/api/dgraph/databases/exposure?classification&criticality&device_type` | `/api/dgraph/databases/exposure?classification=confidential&device_type=laptop` |
+   | RF-D7 | `/api/dgraph/subnets/devices?cidr&limit` | `/api/dgraph/subnets/devices?cidr=192.168.1.0/24&limit=10` |
+   | RF-D8 | `/api/dgraph/credentials/compromised?privilege` | `/api/dgraph/credentials/compromised?privilege=domain_admin` |
+
+   *Prueba de los endpoints de Dgraph* (con los datos cargados y el servidor corriendo): `python tests/test_dgraph.py` → revisa los 8 requerimientos y los casos de error (26 pruebas).
+
 3. **Ejecución de Consultas y Cliente:**
    <!-- Explicar cómo se van a correr las consultas (vía CLI, frontend, Postman, etc.) -->
    - *Comando / Interfaz:* 
@@ -83,6 +101,9 @@ iteso-bdnr-final-project-template/
 │   ├── data1.csv
 │   ├── data2.csv
 │   ├── dataX.csv
+│   ├── schema/
+│   │   ├── cassandra_schema.cql        # Keyspace y tablas de Cassandra
+│   │   └── dgraph_schema.dql           # Predicados, índices y tipos de Dgraph
 │   └── seeders/                        # Se extraen datos de un csv o se generan datos sintéticos.
 │       ├── generator.py             
 │       ├── cassandra_seeder.py
@@ -118,6 +139,9 @@ iteso-bdnr-final-project-template/
 │           └── extra_service/          # EXTRA: Servicio que utilice bases de datos combinadas.
 │               ├── model.py          
 │               └── resources.py
+│
+├── tests/
+│   └── test_dgraph.py                  # Prueba de punta a punta de los endpoints de Dgraph
 │
 ├── README.md                           # Descripción del proyecto.
 └── requirements.txt                    # cassandra-driver, pymongo, pydgraph, ...

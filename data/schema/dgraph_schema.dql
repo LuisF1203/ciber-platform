@@ -1,0 +1,112 @@
+# Esquema de Dgraph: 6 tipos de nodo y 10 relaciones (RF-D1 a RF-D8)
+# Lo aplica dgraph_seeder.py antes de cargar los datos.
+#
+# Sin índice, Dgraph NO deja usar un predicado en func: (ej. eq(mac_address, ...)).
+# @upsert: Dgraph revisa conflictos en ese predicado entre transacciones
+#          (evita dos nodos con la misma MAC si dos cargas corren al mismo tiempo).
+# @reverse: guarda la arista al revés para poder recorrerla con ~ (ej. ~uses).
+# @count: guarda cuántas aristas tiene cada nodo, para count(...) rápido.
+
+
+# ---------- User ----------
+username: string @index(exact) @upsert .           # RF-D5, RF-D6, RF-D8
+full_name: string .
+department: string @index(exact) .
+privilege_level: string @index(exact) .
+
+# ---------- Device / Server ----------
+mac_address: string @index(exact) @upsert .        # entrada de RF-D1..D4
+hostname: string @index(exact, trigram) .          # RF-D5 (eq) y regexp(hostname, /^srv-/)
+ip_address: string @index(exact) .                 # entrar al grafo por IP (alertas de Cassandra)
+device_type: string @index(exact) .
+os: string .
+criticality: string @index(exact) .
+role: string .
+
+# ---------- Database ----------
+db_name: string @index(exact) .                    # destino de la ruta más corta (RF-D3)
+engine: string .
+data_classification: string @index(exact) .        # BDs confidenciales (RF-D6)
+
+# ---------- Subnet ----------
+cidr: string @index(exact) .                       # RF-D7
+name: string .
+zone: string @index(exact) .
+
+# ---------- Credential ----------
+credential_id: string @index(exact) @upsert .
+credential_type: string .
+privilege: string @index(exact) .
+compromised: bool @index(bool) .                   # RF-D8
+last_rotated: datetime .
+
+
+# ---------- Relaciones (aristas) ----------
+uses: [uid] @reverse .                     # User -> Device
+has_access: [uid] @reverse .               # User -> Server            faceta: access_level
+owns_credential: [uid] @reverse .          # User -> Credential
+connects_to: [uid] @reverse @count .       # Device -> Server          facetas: port, protocol, last_seen
+communicates_with: [uid] @reverse .        # Device -> Device
+links_to: [uid] @reverse .                 # Server -> Server          faceta: port
+hosts: [uid] @reverse .                    # Server -> Database
+in_subnet: uid @reverse .                  # Device/Server -> Subnet   (solo una subred)
+stores_credential: [uid] @reverse .        # Device/Server -> Credential
+authenticates_to: [uid] @reverse .         # Credential -> Server
+
+
+# ---------- Tipos ----------
+type User {
+    username
+    full_name
+    department
+    privilege_level
+    uses
+    has_access
+    owns_credential
+}
+
+type Device {
+    mac_address
+    hostname
+    ip_address
+    device_type
+    os
+    criticality
+    connects_to
+    communicates_with
+    in_subnet
+    stores_credential
+}
+
+type Server {
+    hostname
+    ip_address
+    mac_address
+    role
+    criticality
+    links_to
+    hosts
+    in_subnet
+    stores_credential
+}
+
+type Database {
+    db_name
+    engine
+    data_classification
+}
+
+type Subnet {
+    cidr
+    name
+    zone
+}
+
+type Credential {
+    credential_id
+    credential_type
+    privilege
+    compromised
+    last_rotated
+    authenticates_to
+}

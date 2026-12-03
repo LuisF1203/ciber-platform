@@ -5,8 +5,8 @@ falcon>=3.1             # API REST
 uvicorn>=0.30           # servidor para correr la API de Falcon
 cassandra-driver>=3.29  # driver oficial de Python para Cassandra (DataStax)
 pymongo>=4.6            # driver de Python para MongoDB
+pydgraph>=25.2          # cliente oficial de Python para Dgraph
 Faker>=24.0             # generar datos falsos para el seeder
 
 # Pendientes (otras bases de datos):
-# pydgraph
 # chromadb

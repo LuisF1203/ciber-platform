@@ -86,8 +86,12 @@ def crear_mundo(num_usuarios=30, num_dispositivos=40):
         macs_usadas.add(mac)
         ips_usadas.add(ip)
         dueno = usuarios[len(dispositivos) % len(usuarios)]["username"]
+        # PC-101, PC-102, ... saltando el 104, que ya es el equipo del caso demo
+        numero = 100 + len(dispositivos)
+        if numero >= 104:
+            numero = numero + 1
         dispositivos.append({"mac_address": mac,
-                             "hostname": f"PC-{100 + len(dispositivos)}",
+                             "hostname": f"PC-{numero}",
                              "ip_address": ip,
                              "owner_username": dueno})
 

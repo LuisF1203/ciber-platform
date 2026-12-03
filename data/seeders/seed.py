@@ -1,15 +1,18 @@
 """Carga los datos en las bases de datos.
 Uso: python seed.py            (todos)
      python seed.py cassandra  (solo Cassandra)
-     python seed.py mongo      (solo MongoDB)"""
+     python seed.py mongo      (solo MongoDB)
+     python seed.py dgraph     (solo Dgraph)"""
 import sys
 
 import cassandra_seeder
+import dgraph_seeder
 import mongo_seeder
 
 SEEDERS = {
     "cassandra": cassandra_seeder.seed,
     "mongo": mongo_seeder.seed_mongo,
+    "dgraph": dgraph_seeder.seed,
 }
 
 

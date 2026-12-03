@@ -18,10 +18,11 @@ from db.services.cassandra_service.resources import (
     ServerConnectionsResource,
     UserLoginsResource,
 )
+from db.services.mongo_service import resources as mongo_resources
 
 
 def convertir_a_json(valor):
-    # fechas y uuid de Cassandra se pasan a texto
+    # fechas y uuid se pasan a texto
     if isinstance(valor, datetime) or isinstance(valor, date):
         return valor.isoformat()
     if isinstance(valor, UUID):
@@ -35,11 +36,11 @@ def a_json(datos):
 
 class InicioResource:
     async def on_get(self, req, resp):
-        resp.media = {"status": "ok", "servicios": ["/api/cassandra"]}
+        resp.media = {"status": "ok", "servicios": ["/api/cassandra", "/api/mongo"]}
 
 
 async def manejar_error(req, resp, error, params):
-    # errores que no son HTTP (ej. Cassandra apagada) -> 500
+    # errores que no son HTTP (ej. una base de datos apagada) -> 500
     print("ERROR:", error)
     resp.status = falcon.HTTP_500
     resp.media = {"title": "500 Internal Server Error", "description": str(error)}
@@ -64,3 +65,6 @@ app.add_route("/api/cassandra/ips/{source_ip}/failed-logins", FailedLoginsResour
 app.add_route("/api/cassandra/alerts", AlertsByDateResource())
 app.add_route("/api/cassandra/alerts/{severity}", AlertsBySeverityResource())
 app.add_route("/api/cassandra/devices/{mac_address}/alerts", DeviceAlertsResource())
+
+# MongoDB (las rutas están en mongo_service/resources.py)
+mongo_resources.add_routes(app)

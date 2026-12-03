@@ -34,8 +34,9 @@ Requisitos: Docker Desktop y Python 3.11.
    - *Detalles:* Cassandra tarda alrededor de 1 minuto en arrancar.
 
 1. **Inserción / Carga de Datos:**
-   - *Comando / Script:* `cd data/seeders && python seed.py cassandra`
-   - *Detalles:* Crea el keyspace `ciber_platform` y las 8 tablas (`data/schema/cassandra_schema.cql`) y carga datos sintéticos generados con semilla fija (`generator.py`), por lo que siempre son los mismos. Se puede correr varias veces: vacía las tablas antes de cargar.
+   - *Comando / Script:* `cd data/seeders && python seed.py` (todas las bases), o `python seed.py cassandra` / `python seed.py mongo`
+   - *Detalles (Cassandra):* Crea el keyspace `ciber_platform` y las 8 tablas (`data/schema/cassandra_schema.cql`) y carga datos sintéticos generados con semilla fija (`generator.py`), por lo que siempre son los mismos. Se puede correr varias veces: vacía las tablas antes de cargar.
+   - *Detalles (MongoDB):* Crea las colecciones `users`, `devices`, `vulnerabilities`, `malware` e `incidents` con validadores e índices, y carga datos sintéticos con semilla fija. También vacía las colecciones antes de cargar.
 
 2. **Ejecución del Servidor / Backend:**
    - *Comando:* `cd server && uvicorn app:app --port 8001`
@@ -53,6 +54,19 @@ Requisitos: Docker Desktop y Python 3.11.
    | RF-C6 | `/api/cassandra/alerts?date` | `/api/cassandra/alerts?date=2026-11-01` |
    | RF-C7 | `/api/cassandra/alerts/<severidad>?date` | `/api/cassandra/alerts/CRITICAL?date=2026-11-01` |
    | RF-C8 | `/api/cassandra/devices/<mac>/alerts?month` | `/api/cassandra/devices/AA:BB:CC:00:11:22/alerts?month=2026-11` |
+
+   **Endpoints de MongoDB:**
+
+   | RF | Endpoint | Ejemplo |
+   | :--- | :--- | :--- |
+   | RF-M1 | `/api/mongo/devices/<mac>` | `/api/mongo/devices/AA:BB:CC:00:11:22` |
+   | RF-M2 | `/api/mongo/users/<username>/devices` | `/api/mongo/users/jperez/devices` |
+   | RF-M3 | `/api/mongo/devices/<mac>/vulnerabilities` | `/api/mongo/devices/AA:BB:CC:00:11:22/vulnerabilities` |
+   | RF-M4 | `/api/mongo/vulnerabilities/<cve_id>/devices` | `/api/mongo/vulnerabilities/CVE-2021-44228/devices` |
+   | RF-M5 | `/api/mongo/unpatched-devices?before` | `/api/mongo/unpatched-devices?before=2026-09-01` |
+   | RF-M6 | `/api/mongo/malware?ioc` | `/api/mongo/malware?ioc=185.220.101.4` |
+   | RF-M7 | `/api/mongo/incidents/<incident_id>` | `/api/mongo/incidents/INC-482` |
+   | RF-M8 | `/api/mongo/stats/incidents?year&month` | `/api/mongo/stats/incidents?year=2026&month=10` |
 
 3. **Ejecución de Consultas y Cliente:**
    <!-- Explicar cómo se van a correr las consultas (vía CLI, frontend, Postman, etc.) -->

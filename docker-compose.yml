@@ -13,5 +13,14 @@ services:
     volumes:
       - cassandra_data:/var/lib/cassandra
 
+  mongo:
+    image: mongo:7          # RF-M8 usa $dateDiff, necesita MongoDB 5.0 o más
+    container_name: ciber-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
 volumes:
   cassandra_data:
+  mongo_data:

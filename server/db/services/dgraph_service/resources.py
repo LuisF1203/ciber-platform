@@ -119,7 +119,8 @@ class DeviceReachResource:
             if saltos > MAX_SALTOS:
                 raise falcon.HTTPBadRequest(description=f"'hops' debe ser máximo {MAX_SALTOS}.")
 
-        datos = model.get_device_reach(mac, saltos)
+        incluir_grafo = req.get_param_as_bool("graph", default=False)
+        datos = model.get_device_reach(mac, saltos, incluir_grafo)
         if datos is None:
             raise no_encontrado(mac)
         resp.media = {

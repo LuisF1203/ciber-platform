@@ -219,6 +219,7 @@ const FLUJO = [
 
 let consultaActual = null;
 let ultimaRespuesta = null;
+let peticionActual = null;
 
 
 // ---------------------------------------------------------------------------
@@ -286,6 +287,7 @@ function construirMenu() {
 
 // Muestra el formulario de una consulta (y la ejecuta si ejecutar = true)
 function seleccionar(indice, ejecutar = false) {
+  peticionActual?.abort();
   consultaActual = CONSULTAS[indice];
 
   document.querySelectorAll(".menu__opcion").forEach((boton) => {
@@ -354,19 +356,24 @@ function armarUrl(consulta) {
 }
 
 async function consultar() {
+  peticionActual?.abort();
+  const peticion = new AbortController();
+  peticionActual = peticion;
   const url = armarUrl(consultaActual);
   const inicio = performance.now();
   let codigo;
   let datos;
 
   try {
-    const respuesta = await fetch(url);
+    const respuesta = await fetch(url, { signal: peticion.signal });
     codigo = respuesta.status;
     datos = await respuesta.json();
   } catch (error) {
+    if (peticion.signal.aborted) return;
     codigo = 0;
     datos = { title: "Sin conexión", description: "No se pudo conectar al servidor. ¿Está corriendo uvicorn?" };
   }
+  if (peticionActual !== peticion || peticion.signal.aborted) return;
   const milisegundos = Math.round(performance.now() - inicio);
   mostrarResultado(url, codigo, datos, milisegundos);
 }
@@ -535,13 +542,15 @@ async function revisarServidor() {
 // Inicio
 // ---------------------------------------------------------------------------
 
-document.getElementById("formulario").addEventListener("submit", (evento) => {
-  evento.preventDefault();   // que no recargue la página
-  consultar();
-});
 document.querySelectorAll(".pestana").forEach((boton) => {
   boton.addEventListener("click", () => cambiarVista(boton.dataset.vista));
 });
 
-construirMenu();
-revisarServidor();
+if (!document.body.classList.contains("dashboard")) {
+  document.getElementById("formulario").addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    consultar();
+  });
+  construirMenu();
+  revisarServidor();
+}

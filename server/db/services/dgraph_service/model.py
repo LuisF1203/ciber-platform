@@ -68,7 +68,7 @@ def get_device_neighborhood(valor, campo="mac_address"):
 # RF-D2: servidores y bases de datos alcanzables en máximo N saltos
 # ---------------------------------------------------------------------------
 
-def get_device_reach(mac, saltos=3):
+def get_device_reach(mac, saltos=3, incluir_grafo=False):
     """
     @recurse repite los mismos predicados en cada nivel:
       Device -connects_to-> Server -links_to-> Server -hosts-> Database
@@ -101,11 +101,16 @@ def get_device_reach(mac, saltos=3):
 
     # Recorremos el árbol y guardamos cada nodo con su MENOR número de saltos
     encontrados = {}   # uid -> nodo
+    aristas = set()
 
     def recorrer(nodo, salto):
+        if salto >= saltos:
+            return
         for arista in ARISTAS_MOVIMIENTO:
             for hijo in nodo.get(arista, []):
                 uid = hijo["uid"]
+                if incluir_grafo:
+                    aristas.add((nodo["uid"], uid, arista))
                 if uid not in encontrados or salto + 1 < encontrados[uid]["hops"]:
                     datos = {}
                     for campo, valor in hijo.items():
@@ -120,8 +125,18 @@ def get_device_reach(mac, saltos=3):
 
     servidores = []
     bases = []
-    for nodo in encontrados.values():
+    nodos = []
+    if incluir_grafo:
+        nodos.append({
+            "id": origen["uid"], "type": "Device", "name": origen.get("hostname") or mac,
+            "ip_address": origen.get("ip_address"), "mac_address": mac, "hops": 0,
+        })
+    for uid, nodo in encontrados.items():
         tipo = nodo.pop("dgraph.type")[0]
+        if incluir_grafo:
+            nodos.append({
+                **nodo, "id": uid, "type": tipo, "name": nodo.get("hostname") or nodo.get("db_name"),
+            })
         if tipo == "Server":
             servidores.append(nodo)
         elif tipo == "Database":
@@ -129,11 +144,20 @@ def get_device_reach(mac, saltos=3):
 
     servidores.sort(key=lambda n: (n["hops"], n["hostname"]))
     bases.sort(key=lambda n: (n["hops"], n["db_name"]))
-    return {
+    alcance = {
         "device": {"hostname": origen.get("hostname"), "ip_address": origen.get("ip_address")},
         "servers": servidores,
         "databases": bases,
     }
+    if incluir_grafo:
+        alcance["graph"] = {
+            "nodes": sorted(nodos, key=lambda nodo: (nodo["hops"], nodo["name"])),
+            "edges": [
+                {"source": origen_uid, "target": destino_uid, "type": predicado}
+                for origen_uid, destino_uid, predicado in sorted(aristas)
+            ],
+        }
+    return alcance
 
 
 # ---------------------------------------------------------------------------

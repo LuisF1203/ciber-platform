@@ -3,6 +3,7 @@ Uso (desde la carpeta server): uvicorn app:app --port 8001"""
 import json
 import os
 from datetime import date, datetime
+from pathlib import Path
 from uuid import UUID
 
 import falcon
@@ -73,6 +74,15 @@ app.add_route("/", InicioResource())
 # Cliente web (interfaz gráfica): http://localhost:8001/ui/
 # Falcon sirve los archivos de client/web; la ruta debe ser absoluta.
 CARPETA_UI = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "client", "web"))
+
+
+class DashboardResource:
+    async def on_get(self, req, resp):
+        resp.content_type = "text/html; charset=utf-8"
+        resp.text = (Path(CARPETA_UI) / "dashboard.html").read_text(encoding="utf-8")
+
+
+app.add_route("/ui/dashboard", DashboardResource())
 app.add_static_route("/ui", CARPETA_UI, fallback_filename="index.html")
 
 # Cassandra
